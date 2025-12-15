@@ -2,46 +2,35 @@
 #define COMPILER_H
 
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
-// --- Token Types ---
-typedef enum {
-    TOK_EOF, TOK_ERROR,
-    TOK_ID,      // Points to Symbol Table
-    TOK_KEYWORD, // if, else, etc.
-    TOK_INT,     // Integer literals
-    TOK_OP,      // +, -, =
-    TOK_SEMI,    // ;
-    TOK_LBRACE, TOK_RBRACE, TOK_LPAREN, TOK_RPAREN
-} TokenType;
-
-// --- Symbol Table Entry (The "DB" Row) ---
+// --- Symbol Table Entry ---
 typedef struct Symbol {
-    int id;             // Unique ID (Primary Key)
-    char *name;         // variable name
-    char *type;         // data type (filled in Syntax/Semantic phase)
-    int scopeLevel;     // scope depth
-    struct Symbol *next; // Linked list pointer
+    int id;              // Unique ID
+    char *name;          // Name (x, count, etc.)
+    char *type;          // Type (int, float - filled later)
+    int scopeLevel;      // Scope depth
+    struct Symbol *next; // Linked List
 } Symbol;
 
-// --- Token Structure ---
-typedef struct {
-    TokenType type;
-    char *lexeme;       // The string representation
-    int line;
-    Symbol *entry;      // Pointer to Symbol Table entry (if type is TOK_ID)
-} Token;
+// --- AST Node (Parse Tree) ---
+typedef struct TreeNode {
+    char *label;
+    struct TreeNode *children[4]; // Max 4 children for simplicity
+    int childCount;
+} TreeNode;
 
-// --- Public Function Prototypes ---
+// --- Function Prototypes ---
 
-// Symbol Table "DB" API
+// Symbol Table
 void initSymbolTable();
-Symbol* ST_Lookup(char *name);
 Symbol* ST_Insert(char *name);
-void ST_SaveToFile(const char *filename); // Exports DB for the next phase
-void ST_LoadFromFile(const char *filename); // Imports DB (for the Parser)
+void ST_SaveToFile(const char *filename);
 
-// Lexer API
-void initLexer(const char *filename);
-Token getNextToken();
+// Parse Tree (The missing implementations were here)
+TreeNode* createNode(char *label);
+void addChild(TreeNode *parent, TreeNode *child);
+void printTree(TreeNode *root, int level);
 
 #endif
