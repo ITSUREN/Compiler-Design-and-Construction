@@ -7,30 +7,33 @@
 
 // --- Symbol Table Entry ---
 typedef struct Symbol {
-    int id;              // Unique ID
-    char *name;          // Name (x, count, etc.)
-    char *type;          // Type (int, float - filled later)
-    int scopeLevel;      // Scope depth
-    struct Symbol *next; // Linked List
+    int id;
+    char *name;
+    char *type;          // "int", "unknown", etc.
+    int scopeLevel;
+    struct Symbol *next;
 } Symbol;
 
-// --- AST Node (Parse Tree) ---
+// --- AST Node ---
 typedef struct TreeNode {
     char *label;
-    struct TreeNode *children[4]; // Max 4 children for simplicity
+    struct TreeNode *children[4];
     int childCount;
+    char *inferredType;  // NEW: To store type (e.g., "int") for expressions
 } TreeNode;
 
-// --- Function Prototypes ---
-
-// Symbol Table
+// --- API Functions ---
 void initSymbolTable();
 Symbol* ST_Insert(char *name);
+Symbol* ST_Lookup(char *name);        // NEW: Needed for semantic check
+void ST_SetType(char *name, char *type); // NEW: To update "unknown" to "int"
 void ST_SaveToFile(const char *filename);
 
-// Parse Tree (The missing implementations were here)
 TreeNode* createNode(char *label);
 void addChild(TreeNode *parent, TreeNode *child);
 void printTree(TreeNode *root, int level);
+
+// --- SEMANTIC ANALYSIS API ---
+void semanticAnalysis(TreeNode *root); // NEW: The entry point
 
 #endif

@@ -3,37 +3,33 @@
 #include <stdlib.h>
 #include "compiler.h"
 
-// Stuff needed for the C-glue
 int yylex(); 
 int yyerror(char *s);
-extern int lineNo; // From Lexer
+extern int lineNo; 
 
-TreeNode *root; // The top of our result tree
+// >>> IMPORTANT: Declare yyin so we can assign the file to it <<<
+extern FILE *yyin;
+
+TreeNode *root; 
 %}
 
-/* The Union defines the types of yylval */
 %union {
-    char *sValue;    // For strings (integers, operators)
-    Symbol *sym;     // For IDs (pointer to symbol table)
-    TreeNode *node;  // For Non-Terminals (Statement, Expr)
+    char *sValue;    
+    Symbol *sym;     
+    TreeNode *node;  
 }
 
-/* Tokens declaration */
 %token <sValue> KW_INT KW_IF KW_ELSE KW_WHILE
 %token <sValue> INT_LIT 
 %token <sym> ID 
 %token <sValue> OP_ASSIGN OP_PLUS OP_MINUS 
 %token SEMI LPAREN RPAREN LBRACE RBRACE
 
-/* Non-Terminals return TreeNodes */
 %type <node> program statement_list statement expression block
 
-/* Operator Precedence (Optional, but good for math) */
 %left OP_PLUS OP_MINUS
 
 %%
-
-/* --- GRAMMAR RULES --- */
 
 program:
     statement_list { root = createNode("Program"); addChild(root, $1); }
@@ -49,24 +45,22 @@ statement_list:
     ;
 
 statement:
-    /* Declaration: int x; */
     KW_INT ID SEMI {
         $$ = createNode("Decl");
         char buf[50]; sprintf(buf, "Type: int");
         addChild($$, createNode(buf));
-        addChild($$, createNode($2->name)); // $2 is the Symbol* from Lexer
+        addChild($$, createNode($2->name)); 
+        ST_SetType($2->name, "int"); 
     }
-    /* Assignment: x = expr; */
     | ID OP_ASSIGN expression SEMI {
         $$ = createNode("Assign");
-        addChild($$, createNode($1->name));
-        addChild($$, $3);
+        addChild($$, createNode($1->name)); 
+        addChild($$, $3);                   
     }
-    /* If Statement */
     | KW_IF LPAREN expression RPAREN block {
         $$ = createNode("IfStmt");
-        addChild($$, $3); // Condition
-        addChild($$, $5); // Body
+        addChild($$, $3); 
+        addChild($$, $5); 
     }
     ;
 
@@ -94,24 +88,38 @@ expression:
 
 %%
 
-/* --- C CODE SECTION --- */
-
 int main(int argc, char **argv) {
-    if (argc > 1) {
-        extern FILE *yyin;
-        yyin = fopen(argv[1], "r");
-        if (!yyin) { perror(argv[1]); return 1; }
+    // 1. Check arguments
+    if (argc < 2) {
+        printf("Usage: %s <input_file>\n", argv[0]);
+        return 1;
     }
 
+    // 2. Open the file
+    yyin = fopen(argv[1], "r");
+    if (!yyin) {
+        perror("Error opening file");
+        return 1;
+    }
+
+    // 3. Initialize Symbol Table
     initSymbolTable();
     
-    printf("Parsing...\n");
-    yyparse(); // Calls the parser engine
-    
+    // 4. Start Parsing
+    printf("Parsing file: %s...\n", argv[1]);
+    yyparse(); 
+
+    // 5. Semantic Analysis
     printf("\n--- Parse Tree ---\n");
     printTree(root, 0);
-    
+
+    printf("\n--- Semantic Analysis ---\n");
+    semanticAnalysis(root);
+
     ST_SaveToFile("symbol_table.csv");
+    
+    // Close file
+    fclose(yyin);
     return 0;
 }
 

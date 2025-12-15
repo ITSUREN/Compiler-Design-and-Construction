@@ -73,14 +73,16 @@
 #include <stdlib.h>
 #include "compiler.h"
 
-// Stuff needed for the C-glue
 int yylex(); 
 int yyerror(char *s);
-extern int lineNo; // From Lexer
+extern int lineNo; 
 
-TreeNode *root; // The top of our result tree
+// >>> IMPORTANT: Declare yyin so we can assign the file to it <<<
+extern FILE *yyin;
 
-#line 84 "parser.tab.c"
+TreeNode *root; 
+
+#line 86 "parser.tab.c"
 
 # ifndef YY_CAST
 #  ifdef __cplusplus
@@ -518,8 +520,8 @@ static const yytype_int8 yytranslate[] =
 /* YYRLINE[YYN] -- Source line where rule number YYN was defined.  */
 static const yytype_int8 yyrline[] =
 {
-       0,    39,    39,    43,    48,    53,    60,    66,    74,    81,
-      85,    89
+       0,    35,    35,    39,    44,    48,    55,    60,    68,    75,
+      79,    83
 };
 #endif
 
@@ -1090,96 +1092,97 @@ yyreduce:
   switch (yyn)
     {
   case 2: /* program: statement_list  */
-#line 39 "parser.y"
+#line 35 "parser.y"
                    { root = createNode("Program"); addChild(root, (yyvsp[0].node)); }
-#line 1096 "parser.tab.c"
+#line 1098 "parser.tab.c"
     break;
 
   case 3: /* statement_list: statement statement_list  */
-#line 43 "parser.y"
+#line 39 "parser.y"
                              {
         (yyval.node) = createNode("Seq");
         addChild((yyval.node), (yyvsp[-1].node));
         if ((yyvsp[0].node)) addChild((yyval.node), (yyvsp[0].node));
     }
-#line 1106 "parser.tab.c"
+#line 1108 "parser.tab.c"
     break;
 
   case 4: /* statement_list: %empty  */
-#line 48 "parser.y"
+#line 44 "parser.y"
                     { (yyval.node) = NULL; }
-#line 1112 "parser.tab.c"
+#line 1114 "parser.tab.c"
     break;
 
   case 5: /* statement: KW_INT ID SEMI  */
-#line 53 "parser.y"
+#line 48 "parser.y"
                    {
         (yyval.node) = createNode("Decl");
         char buf[50]; sprintf(buf, "Type: int");
         addChild((yyval.node), createNode(buf));
-        addChild((yyval.node), createNode((yyvsp[-1].sym)->name)); // $2 is the Symbol* from Lexer
+        addChild((yyval.node), createNode((yyvsp[-1].sym)->name)); 
+        ST_SetType((yyvsp[-1].sym)->name, "int"); 
     }
-#line 1123 "parser.tab.c"
+#line 1126 "parser.tab.c"
     break;
 
   case 6: /* statement: ID OP_ASSIGN expression SEMI  */
-#line 60 "parser.y"
+#line 55 "parser.y"
                                    {
         (yyval.node) = createNode("Assign");
-        addChild((yyval.node), createNode((yyvsp[-3].sym)->name));
-        addChild((yyval.node), (yyvsp[-1].node));
+        addChild((yyval.node), createNode((yyvsp[-3].sym)->name)); 
+        addChild((yyval.node), (yyvsp[-1].node));                   
     }
-#line 1133 "parser.tab.c"
+#line 1136 "parser.tab.c"
     break;
 
   case 7: /* statement: KW_IF LPAREN expression RPAREN block  */
-#line 66 "parser.y"
+#line 60 "parser.y"
                                            {
         (yyval.node) = createNode("IfStmt");
-        addChild((yyval.node), (yyvsp[-2].node)); // Condition
-        addChild((yyval.node), (yyvsp[0].node)); // Body
+        addChild((yyval.node), (yyvsp[-2].node)); 
+        addChild((yyval.node), (yyvsp[0].node)); 
     }
-#line 1143 "parser.tab.c"
+#line 1146 "parser.tab.c"
     break;
 
   case 8: /* block: LBRACE statement_list RBRACE  */
-#line 74 "parser.y"
+#line 68 "parser.y"
                                  {
         (yyval.node) = createNode("Block");
         addChild((yyval.node), (yyvsp[-1].node));
     }
-#line 1152 "parser.tab.c"
+#line 1155 "parser.tab.c"
     break;
 
   case 9: /* expression: INT_LIT  */
-#line 81 "parser.y"
+#line 75 "parser.y"
             {
         (yyval.node) = createNode("IntLit");
         addChild((yyval.node), createNode((yyvsp[0].sValue)));
     }
-#line 1161 "parser.tab.c"
+#line 1164 "parser.tab.c"
     break;
 
   case 10: /* expression: ID  */
-#line 85 "parser.y"
+#line 79 "parser.y"
          {
         (yyval.node) = createNode("IdVar");
         addChild((yyval.node), createNode((yyvsp[0].sym)->name));
     }
-#line 1170 "parser.tab.c"
+#line 1173 "parser.tab.c"
     break;
 
   case 11: /* expression: expression OP_PLUS expression  */
-#line 89 "parser.y"
+#line 83 "parser.y"
                                     {
         (yyval.node) = createNode("Add");
         addChild((yyval.node), (yyvsp[-2].node)); addChild((yyval.node), (yyvsp[0].node));
     }
-#line 1179 "parser.tab.c"
+#line 1182 "parser.tab.c"
     break;
 
 
-#line 1183 "parser.tab.c"
+#line 1186 "parser.tab.c"
 
       default: break;
     }
@@ -1372,27 +1375,41 @@ yyreturnlab:
   return yyresult;
 }
 
-#line 95 "parser.y"
+#line 89 "parser.y"
 
-
-/* --- C CODE SECTION --- */
 
 int main(int argc, char **argv) {
-    if (argc > 1) {
-        extern FILE *yyin;
-        yyin = fopen(argv[1], "r");
-        if (!yyin) { perror(argv[1]); return 1; }
+    // 1. Check arguments
+    if (argc < 2) {
+        printf("Usage: %s <input_file>\n", argv[0]);
+        return 1;
     }
 
+    // 2. Open the file
+    yyin = fopen(argv[1], "r");
+    if (!yyin) {
+        perror("Error opening file");
+        return 1;
+    }
+
+    // 3. Initialize Symbol Table
     initSymbolTable();
     
-    printf("Parsing...\n");
-    yyparse(); // Calls the parser engine
-    
+    // 4. Start Parsing
+    printf("Parsing file: %s...\n", argv[1]);
+    yyparse(); 
+
+    // 5. Semantic Analysis
     printf("\n--- Parse Tree ---\n");
     printTree(root, 0);
-    
+
+    printf("\n--- Semantic Analysis ---\n");
+    semanticAnalysis(root);
+
     ST_SaveToFile("symbol_table.csv");
+    
+    // Close file
+    fclose(yyin);
     return 0;
 }
 

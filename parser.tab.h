@@ -76,11 +76,11 @@ extern int yydebug;
 #if ! defined YYSTYPE && ! defined YYSTYPE_IS_DECLARED
 union YYSTYPE
 {
-#line 15 "parser.y"
+#line 16 "parser.y"
 
-    char *sValue;    // For strings (integers, operators)
-    Symbol *sym;     // For IDs (pointer to symbol table)
-    TreeNode *node;  // For Non-Terminals (Statement, Expr)
+    char *sValue;    
+    Symbol *sym;     
+    TreeNode *node;  
 
 #line 86 "parser.tab.h"
 
